@@ -2,6 +2,91 @@
 	local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/Robojini/Tuturial_UI_Library/main/UI_Template_1"))()
 	local Window = Library.CreateLib("Ore ESP (Debug/Admin)", "RJTheme3")
 
+	local function attachMinimizeControl()
+		local guiRoot = game:GetService("CoreGui")
+		local closeButton = nil
+
+		for _, obj in ipairs(guiRoot:GetDescendants()) do
+			if obj:IsA("TextButton") and (obj.Text == "X" or obj.Text == "x") then
+				closeButton = obj
+				break
+			end
+		end
+
+		if not closeButton then
+			warn("[Ore ESP] Не найден крестик закрытия окна, кнопка сворачивания не добавлена")
+			return
+		end
+
+		local parentFrame = closeButton.Parent
+		if not parentFrame then return end
+
+		local contentFrame = parentFrame.Parent
+		if not contentFrame or not contentFrame:IsA("Frame") then
+			warn("[Ore ESP] Не найден основной контейнер окна")
+			return
+		end
+
+		if parentFrame:FindFirstChild("MinimizeButton") then
+			return
+		end
+
+		local minimizeButton = Instance.new("TextButton")
+		minimizeButton.Name = "MinimizeButton"
+		minimizeButton.Text = "—"
+		minimizeButton.Font = closeButton.Font
+		minimizeButton.TextScaled = closeButton.TextScaled
+		minimizeButton.TextSize = closeButton.TextSize
+		minimizeButton.TextColor3 = closeButton.TextColor3
+		minimizeButton.BackgroundColor3 = closeButton.BackgroundColor3
+		minimizeButton.BackgroundTransparency = closeButton.BackgroundTransparency
+		minimizeButton.BorderSizePixel = closeButton.BorderSizePixel
+		minimizeButton.Size = closeButton.Size
+		minimizeButton.AnchorPoint = closeButton.AnchorPoint
+		minimizeButton.Position = closeButton.Position - UDim2.new(0, closeButton.AbsoluteSize.X + 4, 0, 0)
+		minimizeButton.ZIndex = closeButton.ZIndex
+		minimizeButton.Parent = parentFrame
+
+		local isMinimized = false
+		local expandedSize = contentFrame.Size
+		local expandedCanvasByScrolling = {}
+
+		local function setMinimized(state)
+			isMinimized = state
+			if isMinimized then
+				expandedSize = contentFrame.Size
+				for _, child in ipairs(contentFrame:GetChildren()) do
+					if child ~= parentFrame and child:IsA("GuiObject") then
+						child.Visible = false
+					end
+					if child:IsA("ScrollingFrame") then
+						expandedCanvasByScrolling[child] = child.CanvasSize
+						child.CanvasSize = UDim2.new(0, 0, 0, 0)
+					end
+				end
+				contentFrame.Size = UDim2.new(expandedSize.X.Scale, expandedSize.X.Offset, 0, parentFrame.AbsoluteSize.Y + 10)
+				minimizeButton.Text = "▢"
+			else
+				for _, child in ipairs(contentFrame:GetChildren()) do
+					if child ~= parentFrame and child:IsA("GuiObject") then
+						child.Visible = true
+					end
+					if child:IsA("ScrollingFrame") and expandedCanvasByScrolling[child] then
+						child.CanvasSize = expandedCanvasByScrolling[child]
+					end
+				end
+				contentFrame.Size = expandedSize
+				minimizeButton.Text = "—"
+			end
+		end
+
+		minimizeButton.MouseButton1Click:Connect(function()
+			setMinimized(not isMinimized)
+		end)
+	end
+
+	task.defer(attachMinimizeControl)
+
 	--// Services
 	local Players = game:GetService("Players")
 	local RunService = game:GetService("RunService")
